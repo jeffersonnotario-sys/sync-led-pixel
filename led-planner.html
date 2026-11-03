@@ -1,0 +1,797 @@
+<title>Gridwall LED Planner</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: sticky header, project bar, two-column workspace (controls | results+plan), full-width 3D and catalog. */
+:root{
+  --bg:#f2f4f7; --card:#ffffff; --field:#eef1f4; --line:#d9dee5; --fg:#16202b; --muted:#5f6b78;
+  --accent:#1693dc; --accent-ink:#ffffff; --accent-soft:#e3f2fb;
+  --warn-bg:#fff4e5; --warn-line:#f2a33a; --ok-bg:#e7f6ec; --ok-line:#2f9e5b; --bad-bg:#fdecec; --bad-line:#d64545;
+  --cab:#1e96e0; --cab2:#13a89e; --cab3:#8a63d2; --cab4:#e08a1e; --cabline:#0b3e66; --ghost:#1693dc;
+  --port1:#1e96e0; --port2:#e5484d; --port3:#2f9e5b; --port4:#e08a1e; --port5:#8a63d2; --port6:#c2418a;
+  --scene:#e9edf2; --edge:#f5c542;
+  --font:"Nunito Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+  --r:8px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f151c; --card:#17202a; --field:#1f2a36; --line:#2c3947; --fg:#e6edf3; --muted:#93a1b0;
+  --accent:#3aa9ee; --accent-ink:#06121c; --accent-soft:#16344a;
+  --warn-bg:#3a2a12; --warn-line:#e09a2f; --ok-bg:#12301f; --ok-line:#3fbf74; --bad-bg:#3a1717; --bad-line:#ec6b6b;
+  --cab:#2a8fd4; --cab2:#1a9e95; --cab3:#8a6ad8; --cab4:#d48a2a; --cabline:#a9d7f7; --ghost:#3aa9ee;
+  --scene:#1a232d; --edge:#f5c542; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f151c; --card:#17202a; --field:#1f2a36; --line:#2c3947; --fg:#e6edf3; --muted:#93a1b0;
+  --accent:#3aa9ee; --accent-ink:#06121c; --accent-soft:#16344a;
+  --warn-bg:#3a2a12; --warn-line:#e09a2f; --ok-bg:#12301f; --ok-line:#3fbf74; --bad-bg:#3a1717; --bad-line:#ec6b6b;
+  --cab:#2a8fd4; --cab2:#1a9e95; --cab3:#8a6ad8; --cab4:#d48a2a; --cabline:#a9d7f7; --ghost:#3aa9ee;
+  --scene:#1a232d; --edge:#f5c542; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:14px;line-height:1.4}
+button,input,select{font:inherit;color:inherit}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--card);border-bottom:1px solid var(--line)}
+.wrap{max-width:1280px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header .wrap{display:flex;align-items:center;gap:12px;padding-block:10px;flex-wrap:wrap}
+.brand{border-left:3px solid var(--accent);padding-left:10px;margin-right:auto}
+.brand b{display:block;font-size:20px;font-weight:800;letter-spacing:.02em;line-height:1.1}
+.brand b span{color:var(--accent)}
+.brand small{color:var(--muted);font-size:12px}
+.seg{display:inline-flex;background:var(--field);border-radius:6px;padding:3px;gap:2px}
+.seg button{border:0;background:transparent;padding:6px 10px;border-radius:5px;cursor:pointer;font-weight:600;font-size:13px}
+.seg button.on{background:var(--accent);color:var(--accent-ink)}
+.iconbtn{border:0;background:transparent;width:34px;height:34px;border-radius:6px;cursor:pointer;display:grid;place-items:center}
+.iconbtn:hover{background:var(--field)}
+main.wrap{padding-block:12px 40px;display:flex;flex-direction:column;gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.card h3{margin:0;font-size:14px;font-weight:800}
+.card-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);min-width:0}
+input[type=text],input[type=number],select{background:var(--field);border:1px solid var(--line);border-radius:6px;padding:8px 9px;width:100%;min-width:0;color:var(--fg)}
+input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);border-radius:6px;padding:7px 11px;cursor:pointer;font-weight:600;font-size:13px;white-space:nowrap}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.sm{padding:5px 9px;font-size:12px}
+.btn.danger{color:var(--bad-line)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.proj{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px;margin-bottom:12px}
+.work{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:12px;align-items:start}
+.col{display:flex;flex-direction:column;gap:12px;min-width:0}
+.note{font-size:12px;color:var(--muted);margin:8px 0 0}
+.tabs2{display:grid;grid-template-columns:1fr 1fr;background:var(--field);padding:3px;border-radius:6px;margin-bottom:10px}
+.tabs2 button{border:0;background:transparent;padding:7px;border-radius:5px;cursor:pointer;font-weight:700;font-size:13px}
+.tabs2 button.on{background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+details summary{cursor:pointer;color:var(--accent);font-weight:700;font-size:12px;margin-top:10px}
+.sugg{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.sugg button{font-family:var(--mono);font-size:11px}
+.alert{border-left:3px solid var(--warn-line);background:var(--warn-bg);padding:8px 10px;border-radius:4px;font-size:12px;margin-top:10px}
+.alert.ok{border-color:var(--ok-line);background:var(--ok-bg)}
+.alert.bad{border-color:var(--bad-line);background:var(--bad-bg)}
+.chk{display:flex;gap:8px;align-items:flex-start;font-size:12px;margin-top:10px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stat{background:var(--field);border-radius:6px;padding:9px 10px;min-width:0}
+.stat .k{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.stat .v{font-size:17px;font-weight:800;font-variant-numeric:tabular-nums;margin-top:2px;overflow-wrap:anywhere}
+.stat .s{font-size:11px;color:var(--muted);overflow-wrap:anywhere}
+.planbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.planbar select{width:auto;padding:5px 7px;font-size:12px}
+.planbar label{display:flex;gap:4px;align-items:center;font-size:12px}
+.editbar{background:var(--field);border-radius:6px;padding:8px;margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.editbar .lbl{font-size:12px;font-weight:700;color:var(--muted)}
+.editbar select{width:auto;padding:5px 7px;font-size:12px}
+.planwrap{overflow-x:auto;margin-top:8px}
+#plan{display:block;width:100%;min-width:420px;height:auto;max-height:640px}
+#plan .cab{cursor:default}
+#plan.tool .cab{cursor:pointer}
+#plan .ghost{cursor:pointer}
+#plan .ghost:hover rect{fill-opacity:.35}
+.legend{font-size:11px;color:var(--muted);display:flex;flex-direction:column;gap:2px;margin-top:6px;font-family:var(--mono)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+#view3d{position:relative;height:460px;border-radius:6px;overflow:hidden;background:var(--scene);border:1px solid var(--line)}
+#view3d canvas{display:block;width:100%;height:100%}
+.fallback3d{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:13px;padding:16px;text-align:center}
+.clist{display:flex;flex-direction:column;gap:6px}
+.citem{display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--field);border-radius:6px;padding:8px 10px;flex-wrap:wrap}
+.citem .meta{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.scr-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.scr-tabs button{font-size:12px}
+.prosub{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.menu{position:relative;display:inline-block}
+.menu .pop{position:absolute;right:0;top:calc(100% + 4px);background:var(--card);border:1px solid var(--line);border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,.15);padding:4px;z-index:30;display:flex;flex-direction:column;min-width:170px}
+.menu .pop button{border:0;background:transparent;text-align:left;padding:8px 10px;border-radius:4px;cursor:pointer}
+.menu .pop button:hover{background:var(--field)}
+.modal{position:fixed;inset:0;background:rgba(10,16,24,.5);display:grid;place-items:center;z-index:50;padding:16px}
+.modal .box{background:var(--card);border-radius:10px;padding:18px;width:min(520px,100%);max-height:90vh;overflow:auto;display:flex;flex-direction:column;gap:12px}
+.modal h3{margin:0}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:9px 14px;border-radius:6px;font-size:13px;z-index:60;max-width:90vw}
+.radius{font-family:var(--mono);font-size:12px;margin-top:8px;color:var(--muted)}
+@media (max-width:900px){.work{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:560px){.proj{grid-template-columns:1fr 1fr}.proj label:first-child{grid-column:1/-1}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:1fr 1fr}#view3d{height:340px}}
+@media print{header.top,.btn,.editbar,.planbar,#cardCustom,#cardPro,.col:first-child{display:none!important}.work{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<header class="top">
+  <div class="wrap">
+    <div class="brand"><b>GRIDWALL <span>PIXEL</span></b><small data-i="sub"></small></div>
+    <div class="seg" role="group"><button id="mSimple" data-i="simple"></button><button id="mPro" data-i="pro"></button></div>
+    <button class="iconbtn" id="themeBtn" aria-label="Tema"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+    <div class="seg" role="group" id="langSeg"><button data-l="es">ES</button><button data-l="en">EN</button><button data-l="pt">PT</button></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="card">
+    <div class="proj">
+      <label class="f"><span data-i="project"></span><input type="text" id="pName"></label>
+      <label class="f"><span data-i="client"></span><input type="text" id="pClient"></label>
+      <label class="f"><span data-i="revision"></span><input type="text" id="pRev"></label>
+    </div>
+    <div class="row">
+      <button class="btn" id="bNew" data-i="new"></button>
+      <button class="btn" id="bOpen" data-i="open"></button>
+      <button class="btn" id="bDup" data-i="duplicate"></button>
+      <button class="btn" id="bImport" data-i="import"></button>
+      <button class="btn" id="bJson">JSON</button>
+      <div class="menu"><button class="btn primary" id="bExport" data-i="export"></button>
+        <div class="pop" id="exportPop" hidden><button id="bPng" data-i="exportPng"></button><button id="bPdf" data-i="exportPdf"></button></div></div>
+      <input type="file" id="fileImport" accept=".json,application/json" hidden>
+    </div>
+  </section>
+
+  <section class="card" id="cardPro" hidden>
+    <div class="prosub">
+      <button class="btn sm" data-pt="screens" data-i="screens"></button>
+      <button class="btn sm" data-pt="cabling" data-i="cabling"></button>
+      <button class="btn sm" data-pt="catalog" data-i="catalog"></button>
+    </div>
+    <div id="ptScreens">
+      <div class="scr-tabs" id="scrTabs"></div>
+      <div class="g3">
+        <label class="f"><span data-i="name"></span><input type="text" id="sName"></label>
+        <label class="f"><span data-i="type"></span><select id="sType"></select></label>
+        <label class="f"><span data-i="rotY"></span><input type="number" id="sRot" step="5"></label>
+        <label class="f"><span>X mm</span><input type="number" id="sX" step="100"></label>
+        <label class="f"><span data-i="elev"></span><input type="number" id="sY" step="100"></label>
+        <label class="f"><span data-i="depth"></span><input type="number" id="sZ" step="100"></label>
+        <label class="f"><span data-i="tilt"></span><input type="number" id="sTilt" step="5"></label>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn sm" id="sDup" data-i="dupScreen"></button>
+        <button class="btn sm danger" id="sDel" data-i="delScreen"></button>
+        <button class="btn sm" id="sWall" data-i="wall"></button>
+        <button class="btn sm" id="sCeil" data-i="ceiling"></button>
+      </div>
+    </div>
+    <div id="ptCabling" hidden>
+      <div class="g3">
+        <label class="f"><span data-i="portCap"></span><input type="number" id="cPort" step="1000"></label>
+        <label class="f"><span data-i="procPorts"></span><input type="number" id="cProc" step="1" min="1"></label>
+      </div>
+      <p class="note" id="cSummary"></p>
+    </div>
+    <div id="ptCatalog" hidden><p class="note" data-i="catalogHint"></p></div>
+  </section>
+
+  <div class="work">
+    <div class="col">
+      <section class="card">
+        <div class="card-h"><h3 data-i="cPanel"></h3><button class="btn sm" id="bNewPanel" data-i="createPanel"></button></div>
+        <select id="panelSel"></select>
+        <p class="note" id="panelNote"></p>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h3 data-i="cGeom"></h3></div>
+        <div class="g2">
+          <label class="f"><span data-i="type"></span><select id="geomSel"></select></label>
+          <label class="f" id="geomAngWrap"><span id="geomAngLbl"></span><input type="number" id="geomAng" step="1"></label>
+        </div>
+        <div class="radius" id="geomInfo"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h3 data-i="cSize"></h3></div>
+        <div class="tabs2"><button id="szGrid" data-i="colsRows"></button><button id="szM" data-i="meters"></button></div>
+        <div class="g2" id="szGridBox">
+          <label class="f"><span data-i="cols"></span><input type="number" id="nCols" min="1" max="200"></label>
+          <label class="f"><span data-i="rows"></span><input type="number" id="nRows" min="1" max="200"></label>
+        </div>
+        <div id="szMBox" hidden>
+          <div class="g2">
+            <label class="f"><span data-i="widthM"></span><input type="number" id="nW" step="0.1" min="0.1"></label>
+            <label class="f"><span data-i="heightM"></span><input type="number" id="nH" step="0.1" min="0.1"></label>
+          </div>
+          <p class="note" id="szReal"></p>
+        </div>
+        <details id="sugDet"><summary data-i="near169"></summary><div class="sugg" id="sugg"></div></details>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h3 data-i="cMix"></h3></div>
+        <div class="g2">
+          <label class="f"><span data-i="small"></span><select id="mxS"></select></label>
+          <label class="f"><span data-i="large"></span><select id="mxL"></select></label>
+          <label class="f"><span data-i="widthM"></span><input type="number" id="mxW" step="0.5" min="0.5"></label>
+          <label class="f"><span data-i="heightM"></span><input type="number" id="mxH" step="0.5" min="0.5"></label>
+          <label class="f"><span data-i="stockS"></span><input type="number" id="mxSS" min="0"></label>
+          <label class="f"><span data-i="stockL"></span><input type="number" id="mxSL" min="0"></label>
+          <label class="f"><span data-i="goal"></span><select id="mxGoal"></select></label>
+          <label class="f"><span data-i="stripe"></span><select id="mxStripe"></select></label>
+        </div>
+        <label class="chk"><input type="checkbox" id="mxConf"><span data-i="confirm"></span></label>
+        <div id="mxStatus" class="alert"></div>
+        <div class="row" style="margin-top:10px"><button class="btn primary sm" id="mxGo" data-i="generate"></button></div>
+        <p class="note" id="mxOut"></p>
+      </section>
+    </div>
+
+    <div class="col">
+      <section class="card">
+        <div class="card-h"><h3 data-i="results"></h3><span class="note" id="resScreen" style="margin:0"></span></div>
+        <div class="stats" id="stats"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-h">
+          <h3 data-i="plan"></h3>
+          <div class="planbar">
+            <div class="row" style="gap:4px"><button class="btn sm" id="vCabs" data-i="vCabs"></button><button class="btn sm" id="vCable" data-i="vCable"></button></div>
+            <label><input type="checkbox" id="optDims"><span data-i="dims"></span></label>
+            <label><input type="checkbox" id="optNums"><span data-i="nums"></span></label>
+            <select id="optOrder" aria-label="Ordem"></select>
+            <select id="optStart" aria-label="Início"></select>
+          </div>
+        </div>
+        <div class="editbar">
+          <span class="lbl" data-i="editOnPlan"></span>
+          <button class="btn sm" data-tool="add" data-i="add"></button>
+          <button class="btn sm" data-tool="remove" data-i="remove"></button>
+          <button class="btn sm" data-tool="rotate" data-i="rotate"></button>
+          <button class="btn sm" data-tool="swap" data-i="swap"></button>
+          <select id="toolPanel" aria-label="Gabinete"></select>
+          <span style="flex:1"></span>
+          <button class="btn sm" id="addCol" data-i="addCol"></button>
+          <button class="btn sm" id="remCol" data-i="remCol"></button>
+          <button class="btn sm" id="addRow" data-i="addRow"></button>
+          <button class="btn sm" id="remRow" data-i="remRow"></button>
+        </div>
+        <p class="note" id="toolHint"></p>
+        <div class="planwrap"><svg id="plan" xmlns="http://www.w3.org/2000/svg"></svg></div>
+        <div class="legend" id="legend"></div>
+      </section>
+    </div>
+  </div>
+
+  <section class="card">
+    <div class="card-h"><h3 data-i="view3d"></h3><button class="btn sm" id="fit3d" data-i="fit"></button></div>
+    <div id="view3d"><div class="fallback3d" id="fb3d" data-i="loading3d"></div></div>
+    <p class="note" data-i="help3d"></p>
+  </section>
+
+  <section class="card" id="cardCustom">
+    <div class="card-h"><h3 data-i="customPanels"></h3>
+      <div class="row"><button class="btn sm" id="bNewPanel2" data-i="createPanel"></button><button class="btn sm" id="bExpCat" data-i="exportCat"></button><button class="btn sm" id="bImpCat" data-i="importCat"></button><input type="file" id="fileCat" accept=".json" hidden></div>
+    </div>
+    <div class="clist" id="clist"></div>
+  </section>
+</main>
+
+<div class="modal" id="panelModal" hidden>
+  <form class="box" id="panelForm">
+    <h3 id="pmTitle"></h3>
+    <label class="f"><span data-i="name"></span><input type="text" id="pmName" required></label>
+    <div class="g2">
+      <label class="f"><span data-i="widthMm"></span><input type="number" id="pmW" min="50" required></label>
+      <label class="f"><span data-i="heightMm"></span><input type="number" id="pmH" min="50" required></label>
+      <label class="f"><span data-i="pxW"></span><input type="number" id="pmPW" min="1" required></label>
+      <label class="f"><span data-i="pxH"></span><input type="number" id="pmPH" min="1" required></label>
+      <label class="f"><span data-i="weight"></span><input type="number" id="pmKg" step="0.1" min="0"></label>
+      <label class="f"><span data-i="powerW"></span><input type="number" id="pmWatt" min="0"></label>
+    </div>
+    <p class="note" id="pmPitch"></p>
+    <div class="row" style="justify-content:flex-end"><button type="button" class="btn" id="pmCancel" data-i="cancel"></button><button type="submit" class="btn primary" data-i="save"></button></div>
+  </form>
+</div>
+
+<div class="modal" id="openModal" hidden>
+  <div class="box"><h3 data-i="openTitle"></h3><div class="clist" id="openList"></div>
+  <div class="row" style="justify-content:flex-end"><button class="btn" id="openClose" data-i="close"></button></div></div>
+</div>
+
+<div id="toast" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+"use strict";
+/* ---------------- i18n ---------------- */
+const L = { // [pt, es, en]
+ sub:["LED Planner · planejamento de telas de LED","LED Planner · planificación de pantallas LED","LED Planner · LED wall planning"],
+ simple:["Simples","Simple","Simple"], pro:["Pro","Pro","Pro"],
+ project:["Projeto","Proyecto","Project"], client:["Cliente","Cliente","Client"], revision:["Revisão","Revisión","Revision"],
+ new:["Novo","Nuevo","New"], open:["Abrir","Abrir","Open"], duplicate:["Duplicar","Duplicar","Duplicate"], import:["Importar","Importar","Import"],
+ export:["Exportar PDF / PNG","Exportar PDF / PNG","Export PDF / PNG"], exportPng:["Baixar PNG da planta","Descargar PNG del plano","Download plan PNG"], exportPdf:["Imprimir / salvar PDF","Imprimir / guardar PDF","Print / save PDF"],
+ cPanel:["1 · Painel","1 · Panel","1 · Panel"], createPanel:["+ Criar painel personalizado","+ Crear panel personalizado","+ Create custom panel"],
+ generic:["genérico","genérico","generic"], realPitch:["pixel pitch real","pixel pitch real","real pixel pitch"],
+ presetNote:["Preset genérico editável, sem compatibilidade mecânica presumida.","Preset genérico editable, sin compatibilidad mecánica asumida.","Editable generic preset, no mechanical compatibility assumed."],
+ customNote:["Painel personalizado.","Panel personalizado.","Custom panel."],
+ cGeom:["2 · Geometria","2 · Geometría","2 · Geometry"], type:["Tipo","Tipo","Type"],
+ g_flat:["Plana","Plana","Flat"], g_concave:["Côncava","Cóncava","Concave"], g_convex:["Convexa","Convexa","Convex"], g_arc:["Arco parcial","Arco parcial","Partial arc"], g_cyl:["Cilindro 360°","Cilindro 360°","360° cylinder"],
+ anglePer:["Ângulo entre gabinetes °","Ángulo entre gabinetes °","Angle between cabinets °"], arcTotal:["Ângulo total do arco °","Ángulo total del arco °","Total arc angle °"],
+ radius:["Raio","Radio","Radius"], chord:["corda","cuerda","chord"], totalAng:["ângulo total","ángulo total","total angle"],
+ cSize:["3 · Tamanho","3 · Tamaño","3 · Size"], colsRows:["Colunas × linhas","Columnas × filas","Columns × rows"], meters:["Medidas em m","Medidas en m","Size in m"],
+ cols:["Colunas","Columnas","Columns"], rows:["Linhas","Filas","Rows"], widthM:["Largura m","Ancho m","Width m"], heightM:["Altura m","Alto m","Height m"],
+ near169:["Proporções próximas de 16:9","Proporciones cercanas a 16:9","Ratios close to 16:9"], realSize:["Tamanho real","Tamaño real","Actual size"],
+ cMix:["Mistura 500×500 + 500×1000","Mezcla 500×500 + 500×1000","Mix 500×500 + 500×1000"], small:["Pequeno (célula)","Pequeño (celda)","Small (cell)"], large:["Grande (2 células)","Grande (2 celdas)","Large (2 cells)"],
+ stockS:["Estoque de pequenos","Stock de pequeños","Small in stock"], stockL:["Estoque de grandes","Stock de grandes","Large in stock"], goal:["Objetivo","Objetivo","Goal"],
+ g_less:["Menos gabinetes","Menos gabinetes","Fewest cabinets"], g_stock:["Aproveitar estoque","Aprovechar stock","Use stock"], g_large:["Priorizar 500×1000","Priorizar 500×1000","Prefer 500×1000"], g_small:["Priorizar 500×500","Priorizar 500×500","Prefer 500×500"],
+ stripe:["Faixa de pequenos","Franja de pequeños","Small strip"], above:["Acima","Arriba","Above"], below:["Abaixo","Abajo","Below"],
+ confirm:["Confirmo que ambos os formatos pertencem à mesma família com compatibilidade mecânica e de montagem verificada.","Confirmo que ambos formatos pertenecen a la misma familia con compatibilidad mecánica y de montaje verificada.","I confirm both formats belong to the same family with verified mechanical and rigging compatibility."],
+ notConfirmed:["Compatibilidade mecânica e de montagem não confirmada (mesma família + confirmação).","Compatibilidad mecánica y de montaje no confirmada (misma familia + confirmación).","Mechanical and rigging compatibility not confirmed (same family + confirmation)."],
+ confirmed:["Compatibilidade confirmada: mesmo pitch e confirmação do usuário.","Compatibilidad confirmada: mismo pitch y confirmación del usuario.","Compatibility confirmed: same pitch and user confirmation."],
+ diffPitch:["Pitch diferente entre os formatos: não pertencem à mesma família.","Pitch distinto entre formatos: no pertenecen a la misma familia.","Different pitch between formats: not the same family."],
+ incompat:["Os formatos precisam ter a mesma largura e o grande deve ter o dobro da altura do pequeno.","Los formatos deben tener el mismo ancho y el grande el doble de alto que el pequeño.","Formats need the same width and the large one must be twice the small one's height."],
+ generate:["Gerar mistura na planta","Generar mezcla en el plano","Build mix on plan"],
+ mixOut:["{l} grandes + {s} pequenos · {w} × {h} m","{l} grandes + {s} pequeños · {w} × {h} m","{l} large + {s} small · {w} × {h} m"],
+ short:["Faltam {s} pequenos e {l} grandes no estoque.","Faltan {s} pequeños y {l} grandes en stock.","Short {s} small and {l} large in stock."],
+ results:["Resultados","Resultados","Results"], r_w:["Largura","Ancho","Width"], r_h:["Altura","Alto","Height"], r_c:["Gabinetes","Gabinetes","Cabinets"], r_a:["Área LED","Área LED","LED area"],
+ r_res:["Resolução","Resolución","Resolution"], r_px:["Pixels totais","Píxeles totales","Total pixels"], r_ratio:["Proporção","Proporción","Aspect ratio"], r_wp:["Peso / consumo","Peso / consumo","Weight / power"],
+ noGaps:["Sem espaços","Sin huecos","No gaps"], gaps:["Com espaços vazios","Con huecos","Has gaps"], noData:["Sem dados","Sin datos","No data"], powerNoData:["Consumo: sem dados","Consumo: sin datos","Power: no data"], power:["Consumo","Consumo","Power"],
+ mixedPitch:["pitch misto","pitch mixto","mixed pitch"],
+ plan:["Planta","Plano","Plan"], vCabs:["Gabinetes","Gabinetes","Cabinets"], vCable:["Cabeamento","Cableado","Cabling"], dims:["Cotas","Cotas","Dimensions"], nums:["Numeração","Numeración","Numbering"],
+ o_rows:["Por linhas","Por filas","By rows"], o_cols:["Por colunas","Por columnas","By columns"], o_snake:["Serpentina","Serpentina","Serpentine"], start:["Início","Inicio","Start"],
+ editOnPlan:["Editar na planta:","Editar en el plano:","Edit on plan:"], add:["＋ Adicionar","＋ Agregar","＋ Add"], remove:["− Remover","− Quitar","− Remove"], rotate:["↻ Girar","↻ Girar","↻ Rotate"], swap:["⇄ Trocar","⇄ Cambiar","⇄ Swap"],
+ addCol:["+ Col","+ Col","+ Col"], remCol:["− Col","− Col","− Col"], addRow:["+ Linha","+ Fila","+ Row"], remRow:["− Linha","− Fila","− Row"],
+ hint_add:["Clique em um espaço vazio junto à tela para adicionar um gabinete.","Haz clic en un espacio vacío junto a la pantalla para agregar un gabinete.","Click an empty slot next to the screen to add a cabinet."],
+ hint_remove:["Clique em um gabinete para removê-lo.","Haz clic en un gabinete para quitarlo.","Click a cabinet to remove it."],
+ hint_rotate:["Clique em um gabinete para girá-lo 90°.","Haz clic en un gabinete para girarlo 90°.","Click a cabinet to rotate it 90°."],
+ hint_swap:["Clique em um gabinete para trocá-lo pelo modelo selecionado.","Haz clic en un gabinete para cambiarlo por el modelo seleccionado.","Click a cabinet to swap it for the selected model."],
+ hint_none:["Escolha uma ferramenta para editar a planta gabinete por gabinete.","Elige una herramienta para editar el plano gabinete por gabinete.","Pick a tool to edit the plan cabinet by cabinet."],
+ noFit:["Não cabe: o gabinete encostaria em outro.","No entra: tocaría otro gabinete.","Doesn't fit: it would overlap another cabinet."],
+ cabinets:["gabinetes","gabinetes","cabinets"], activePx:["px ativos","px activos","active px"], pitch:["pitch","pitch","pitch"],
+ ports:["portas","puertos","ports"], port:["Porta","Puerto","Port"], portCap:["Pixels por porta","Píxeles por puerto","Pixels per port"], procPorts:["Portas por processador","Puertos por procesador","Ports per processor"],
+ cabSummary:["{p} portas de dados · {q} processador(es) · carga máx. por porta {m}%","{p} puertos de datos · {q} procesador(es) · carga máx. por puerto {m}%","{p} data ports · {q} processor(s) · max port load {m}%"],
+ view3d:["Vista 3D","Vista 3D","3D view"], fit:["Enquadrar","Encuadrar","Fit view"], loading3d:["Carregando 3D…","Cargando 3D…","Loading 3D…"], no3d:["Não foi possível carregar o 3D neste navegador.","No se pudo cargar el 3D en este navegador.","3D could not load in this browser."],
+ help3d:["Arraste para girar, use a roda para aproximar e o botão direito para deslocar. Esquema: curvas e cilindros usam o raio calculado; compatibilidade mecânica pendente de confirmação.","Arrastra para girar, usa la rueda para acercar y el botón derecho para desplazar. Esquema: curvas y cilindros usan el radio calculado; compatibilidad mecánica pendiente de confirmación.","Drag to orbit, scroll to zoom, right-drag to pan. Schematic: curves and cylinders use the computed radius; mechanical compatibility pending confirmation."],
+ customPanels:["Painéis personalizados","Paneles personalizados","Custom panels"], exportCat:["Exportar catálogo","Exportar catálogo","Export catalog"], importCat:["Importar catálogo","Importar catálogo","Import catalog"],
+ noCustom:["Ainda não há painéis personalizados. Os presets incluídos são genéricos e editáveis (duplique-os para ajustar).","Aún no hay paneles personalizados. Los presets incluidos son genéricos y editables (duplícalos para ajustarlos).","No custom panels yet. Built-in presets are generic and editable (duplicate them to adjust)."],
+ edit:["Editar","Editar","Edit"], del:["Excluir","Eliminar","Delete"], dupPreset:["Duplicar preset","Duplicar preset","Duplicate preset"],
+ name:["Nome","Nombre","Name"], widthMm:["Largura mm","Ancho mm","Width mm"], heightMm:["Altura mm","Alto mm","Height mm"], pxW:["Pixels na largura","Píxeles de ancho","Pixels wide"], pxH:["Pixels na altura","Píxeles de alto","Pixels high"],
+ weight:["Peso kg","Peso kg","Weight kg"], powerW:["Consumo máx. W","Consumo máx. W","Max power W"], save:["Salvar","Guardar","Save"], cancel:["Cancelar","Cancelar","Cancel"], close:["Fechar","Cerrar","Close"],
+ newPanelTitle:["Novo painel personalizado","Nuevo panel personalizado","New custom panel"], editPanelTitle:["Editar painel","Editar panel","Edit panel"],
+ screens:["1 · Telas","1 · Pantallas","1 · Screens"], cabling:["2 · Cabeamento","2 · Cableado","2 · Cabling"], catalog:["3 · Catálogo","3 · Catálogo","3 · Catalog"],
+ catalogHint:["O catálogo de painéis personalizados fica no fim da página.","El catálogo de paneles personalizados está al final de la página.","The custom panel catalog is at the bottom of the page."],
+ addScreen:["+ Adicionar tela","+ Agregar pantalla","+ Add screen"], rotY:["Rotação °","Rotación °","Rotation °"], elev:["Elevação mm","Elevación mm","Elevation mm"], depth:["Profundidade mm","Profundidad mm","Depth mm"], tilt:["Inclinação °","Inclinación °","Tilt °"],
+ dupScreen:["Duplicar tela","Duplicar pantalla","Duplicate screen"], delScreen:["Excluir tela","Eliminar pantalla","Delete screen"], wall:["Parede · 0°","Pared · 0°","Wall · 0°"], ceiling:["Teto · 90°","Techo · 90°","Ceiling · 90°"],
+ t_main:["Principal","Principal","Main"], t_side:["Lateral","Lateral","Side"], t_totem:["Totem","Tótem","Totem"], t_banner:["Banner / faixa","Banner / franja","Banner / strip"], t_dj:["Frente da cabine DJ","Frente de cabina DJ","DJ booth front"], t_arc:["Arco / cilindro","Arco / cilindro","Arc / cylinder"], t_free:["Livre","Libre","Free"],
+ mainScreen:["Tela principal","Pantalla principal","Main screen"], screen:["Tela","Pantalla","Screen"],
+ openTitle:["Projetos salvos neste navegador","Proyectos guardados en este navegador","Projects saved in this browser"], noSaved:["Nenhum projeto salvo ainda.","Aún no hay proyectos guardados.","No saved projects yet."],
+ untitled:["Projeto sem título","Proyecto sin título","Untitled project"], copy:["(cópia)","(copia)","(copy)"],
+ imported:["Projeto importado.","Proyecto importado.","Project imported."], importErr:["Arquivo inválido: use um JSON exportado por este app.","Archivo inválido: usa un JSON exportado por esta app.","Invalid file: use a JSON exported by this app."],
+ catImported:["{n} painéis importados.","{n} paneles importados.","{n} panels imported."], duplicated:["Projeto duplicado.","Proyecto duplicado.","Project duplicated."], created:["Novo projeto criado.","Nuevo proyecto creado.","New project created."],
+ lastScreen:["O projeto precisa de pelo menos uma tela.","El proyecto necesita al menos una pantalla.","A project needs at least one screen."],
+ dlBlocked:["Download iniciado. Se nada acontecer, abra o app fora do visualizador.","Descarga iniciada. Si no pasa nada, abre la app fuera del visor.","Download started. If nothing happens, open the app outside the viewer."],
+};
+let lang="pt";
+const LI={pt:0,es:1,en:2};
+function t(k,vars){let s=(L[k]||[k])[LI[lang]]||L[k][0]; if(vars) for(const v in vars) s=s.replace("{"+v+"}",vars[v]); return s;}
+
+/* ---------------- catalog ---------------- */
+const PRESETS=[];
+[[500,500,[[2.6,192],[2.9,168],[3.9,128],[4.8,104]]],[500,1000,[[2.6,192],[2.9,168],[3.9,128],[4.8,104]]],[640,480,[[2.5,256],[4,160]]],[960,960,[[4,240],[5,192],[6.67,144],[8,120],[10,96]]]]
+ .forEach(([w,h,list])=>list.forEach(([p,px])=>{const pxh=Math.round(px*h/w);PRESETS.push({id:`g${w}x${h}p${p}`,name:`Genérico ${w}×${h} P${p}`,w,h,pxW:px,pxH:pxh,kg:null,watt:null,preset:true});}));
+const allPanels=()=>PRESETS.concat((state&&state.customPanels)||[]);
+const getPanel=id=>allPanels().find(p=>p.id===id)||PRESETS[6];
+const pitchOf=p=>p.w/p.pxW;
+const panelLabel=p=>p.preset?`${p.name} (${t("generic")})`:p.name;
+
+/* ---------------- state ---------------- */
+const uid=()=>Math.random().toString(36).slice(2,10);
+const SCREEN_TYPES=["main","side","totem","banner","dj","arc","free"];
+function makeGrid(panelId,cols,rows){const p=getPanel(panelId);const out=[];for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)out.push({id:uid(),x:c*p.w,y:r*p.h,panelId,rot:0});return out;}
+function newScreen(name,type="main",panelId="g500x1000p3.9",cols=8,rows=4){
+  return {id:uid(),name,type,panelId,sizeMode:"grid",cols,rows,wM:4,hM:4,geom:{type:"flat",angle:5,arc:90},cabinets:makeGrid(panelId,cols,rows),pos:{x:0,y:0,z:0,rot:0,tilt:0}};
+}
+function newState(){
+  return {id:uid(),project:{name:t("untitled"),client:"",rev:"A"},customPanels:(state&&state.customPanels)||[],
+    screens:[newScreen(t("mainScreen"))],active:0,
+    plan:{view:"cabs",dims:true,nums:true,order:"snake",start:"bl"},
+    cabling:{port:655360,proc:4},
+    mix:{s:"g500x500p3.9",l:"g500x1000p3.9",W:4,H:2.5,stockS:"",stockL:"",goal:"less",stripe:"above",conf:false}};
+}
+let state; let ui={mode:"simple",tool:null,toolPanel:null,proTab:"screens"};
+const scr=()=>state.screens[state.active];
+const dimOf=c=>{const p=getPanel(c.panelId);return c.rot?{w:p.h,h:p.w,pxW:p.pxH,pxH:p.pxW,p}:{w:p.w,h:p.h,pxW:p.pxW,pxH:p.pxH,p};};
+
+/* ---------------- persistence (per-browser convenience) ---------------- */
+const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let saveT; function persist(){clearTimeout(saveT);saveT=setTimeout(()=>{const all=LS.get("gw.projects")||{};all[state.id]={saved:Date.now(),data:state};LS.set("gw.projects",all);LS.set("gw.last",state.id);LS.set("gw.catalog",state.customPanels);LS.set("gw.prefs",{lang,mode:ui.mode});},300);}
+
+/* ---------------- geometry helpers ---------------- */
+function bbox(cabs){if(!cabs.length)return{x0:0,y0:0,x1:0,y1:0,w:0,h:0};let x0=1e12,y0=1e12,x1=-1e12,y1=-1e12;cabs.forEach(c=>{const d=dimOf(c);x0=Math.min(x0,c.x);y0=Math.min(y0,c.y);x1=Math.max(x1,c.x+d.w);y1=Math.max(y1,c.y+d.h);});return{x0,y0,x1,y1,w:x1-x0,h:y1-y0};}
+const overlap=(a,b)=>a.x<b.x+b.w-0.5&&b.x<a.x+a.w-0.5&&a.y<b.y+b.h-0.5&&b.y<a.y+a.h-0.5;
+const rectOf=c=>{const d=dimOf(c);return{x:c.x,y:c.y,w:d.w,h:d.h};};
+function normalize(s){const b=bbox(s.cabinets);s.cabinets.forEach(c=>{c.x-=b.x0;c.y-=b.y0;});}
+function isUniformGrid(s){const b=bbox(s.cabinets);const p=getPanel(s.panelId);return s.cabinets.every(c=>c.panelId===s.panelId&&!c.rot)&&s.cabinets.length===(b.w/p.w)*(b.h/p.h);}
+function syncGridCounts(s){const p=getPanel(s.panelId);const b=bbox(s.cabinets);s.cols=Math.max(1,Math.round(b.w/p.w));s.rows=Math.max(1,Math.round(b.h/p.h));}
+function curveRadius(s){const b=bbox(s.cabinets);const W=b.w;const g=s.geom;const p=getPanel(s.panelId);
+  if(g.type==="flat"||!W)return null;
+  if(g.type==="cyl")return{R:W/(2*Math.PI),tot:360};
+  if(g.type==="arc"){const a=Math.max(1,Math.min(359,g.arc))*Math.PI/180;return{R:W/a,tot:g.arc};}
+  const a=Math.max(0.5,Math.min(30,g.angle))*Math.PI/180;const R=p.w/(2*Math.tan(a/2));return{R,tot:W/R*180/Math.PI};}
+
+/* ---------------- ordering + cabling ---------------- */
+function ordered(cabs){
+  const {order,start}=state.plan;const left=start==="tl"||start==="bl";const bottom=start==="bl"||start==="br";
+  if(!cabs.length)return[];
+  const minW=Math.min(...cabs.map(c=>dimOf(c).w)),minH=Math.min(...cabs.map(c=>dimOf(c).h));
+  const it=cabs.map(c=>{const d=dimOf(c);return{c,cx:c.x+d.w/2,cy:c.y+d.h/2};});
+  const byRows=order==="rows";
+  const key=o=>byRows?Math.floor(o.cy/minH):Math.floor(o.cx/minW);
+  const groups={};it.forEach(o=>{(groups[key(o)]=groups[key(o)]||[]).push(o);});
+  let keys=Object.keys(groups).map(Number).sort((a,b)=>a-b);
+  if(byRows?!bottom:!left)keys.reverse();
+  const out=[];keys.forEach((k,gi)=>{let g=groups[k];let asc=byRows?left:bottom;if(order==="snake"&&gi%2===1)asc=!asc;
+    g.sort((a,b)=>byRows?(asc?a.cx-b.cx:b.cx-a.cx):(asc?a.cy-b.cy:b.cy-a.cy));out.push(...g.map(o=>o.c));});
+  return out;
+}
+function cabling(cabs){const ord=ordered(cabs);const cap=Math.max(1,state.cabling.port);let port=1,load=0,idx=0;const res=[];const loads=[];
+  ord.forEach(c=>{const d=dimOf(c);const px=d.pxW*d.pxH;if(load+px>cap&&load>0){loads.push(load);port++;load=0;idx=0;}load+=px;idx++;res.push({c,port,idx});});
+  if(load)loads.push(load);return{list:res,ports:port,loads};}
+
+/* ---------------- stats ---------------- */
+function gcd(a,b){return b?gcd(b,a%b):a}
+function computeStats(s){
+  const cabs=s.cabinets;const b=bbox(cabs);const pitches=new Set(cabs.map(c=>pitchOf(getPanel(c.panelId)).toFixed(3)));
+  const p0=getPanel(cabs[0]?cabs[0].panelId:s.panelId);const pit=pitchOf(p0);
+  const resW=Math.round(b.w/pit),resH=Math.round(b.h/pit);
+  let px=0,area=0,kg=0,watt=0,kgOk=true,wOk=true;const bySize={};
+  cabs.forEach(c=>{const d=dimOf(c);px+=d.pxW*d.pxH;area+=d.w*d.h/1e6;const p=d.p;if(p.kg==null)kgOk=false;else kg+=p.kg;if(p.watt==null)wOk=false;else watt+=p.watt;const k=`${p.w}×${p.h}`;bySize[k]=(bySize[k]||0)+1;});
+  const ratio=resH?resW/resH:0;const g=gcd(resW,resH)||1;let rs=`${resW/g}:${resH/g}`;if(resW/g>32)rs=`${ratio.toFixed(2)}:1`;
+  return{b,resW,resH,px,area,kg:kgOk&&cabs.length?kg:null,watt:wOk&&cabs.length?watt:null,bySize,ratio,rs,dev:(ratio/(16/9)-1)*100,gaps:Math.abs(area-b.w*b.h/1e6)>1e-6,mixed:pitches.size>1};
+}
+const nf=n=>n.toLocaleString(lang==="en"?"en-US":lang==="es"?"es-AR":"pt-BR");
+const m=mm=>{const v=Math.round(mm)/1000;const s=String(+v.toFixed(3));return (lang==="en"?s:s.replace(".",","))+" m";};
+
+/* ---------------- DOM helpers ---------------- */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function setVal(el,v){if(document.activeElement!==el)el.value=v;}
+function opts(sel,list,val){sel.innerHTML=list.map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join("");sel.value=val;}
+function toast(msg){const el=$("toast");el.textContent=msg;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,2600);}
+function cssVar(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+async function download(name,blob){
+  if(window.claude&&window.claude.use){const dl=await window.claude.use("downloads");
+    if(dl){try{await dl.save({filename:name,data:blob});}catch(e){if(e&&e.code!=="declined")toast(e.message||"Download indisponível");}return;}}
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);}
+
+/* ---------------- render ---------------- */
+function applyI18n(){document.documentElement.lang=lang==="pt"?"pt-BR":lang;document.querySelectorAll("[data-i]").forEach(el=>el.textContent=t(el.dataset.i));
+  document.querySelectorAll("#langSeg button").forEach(b=>b.classList.toggle("on",b.dataset.l===lang));}
+
+function render(){
+  const s=scr();
+  $("mSimple").classList.toggle("on",ui.mode==="simple");$("mPro").classList.toggle("on",ui.mode==="pro");
+  setVal($("pName"),state.project.name);setVal($("pClient"),state.project.client);setVal($("pRev"),state.project.rev);
+  // pro
+  $("cardPro").hidden=ui.mode!=="pro";
+  if(ui.mode==="pro"){
+    document.querySelectorAll("[data-pt]").forEach(b=>b.classList.toggle("on",b.dataset.pt===ui.proTab));
+    $("ptScreens").hidden=ui.proTab!=="screens";$("ptCabling").hidden=ui.proTab!=="cabling";$("ptCatalog").hidden=ui.proTab!=="catalog";
+    $("scrTabs").innerHTML=state.screens.map((x,i)=>`<button class="btn sm ${i===state.active?"on":""}" data-si="${i}">${esc(x.name)}</button>`).join("")+
+      `<select id="addScrType" style="width:auto;padding:5px 7px;font-size:12px"><option value="">${esc(t("addScreen"))}</option>${SCREEN_TYPES.map(k=>`<option value="${k}">${esc(t("t_"+k))}</option>`).join("")}</select>`;
+    setVal($("sName"),s.name);opts($("sType"),SCREEN_TYPES.map(k=>[k,t("t_"+k)]),s.type);
+    setVal($("sX"),s.pos.x);setVal($("sY"),s.pos.y);setVal($("sZ"),s.pos.z);setVal($("sRot"),s.pos.rot);setVal($("sTilt"),s.pos.tilt);
+    setVal($("cPort"),state.cabling.port);setVal($("cProc"),state.cabling.proc);
+    let totalPorts=0,maxLoad=0;state.screens.forEach(x=>{const cb=cabling(x.cabinets);totalPorts+=cb.ports;cb.loads.forEach(l=>maxLoad=Math.max(maxLoad,l));});
+    $("cSummary").textContent=t("cabSummary",{p:totalPorts,q:Math.ceil(totalPorts/Math.max(1,state.cabling.proc)),m:Math.round(maxLoad/state.cabling.port*100)});
+  }
+  // panel
+  const panels=allPanels();
+  opts($("panelSel"),panels.map(p=>[p.id,panelLabel(p)]),s.panelId);
+  const p=getPanel(s.panelId);
+  $("panelNote").textContent=`${p.w}×${p.h} mm · ${p.pxW}×${p.pxH} px · ${t("realPitch")} ${pitchOf(p).toFixed(3)} mm · ${p.preset?t("presetNote"):t("customNote")}`;
+  // geometry
+  opts($("geomSel"),[["flat","g_flat"],["concave","g_concave"],["convex","g_convex"],["arc","g_arc"],["cyl","g_cyl"]].map(([v,k])=>[v,t(k)]),s.geom.type);
+  const gt=s.geom.type;$("geomAngWrap").hidden=gt==="flat"||gt==="cyl";
+  $("geomAngLbl").textContent=gt==="arc"?t("arcTotal"):t("anglePer");setVal($("geomAng"),gt==="arc"?s.geom.arc:s.geom.angle);
+  const cr=curveRadius(s);$("geomInfo").textContent=cr?`${t("radius")} ≈ ${(cr.R/1000).toFixed(3)} m · ${t("totalAng")} ${cr.tot.toFixed(1)}°`:"";
+  // size
+  $("szGrid").classList.toggle("on",s.sizeMode==="grid");$("szM").classList.toggle("on",s.sizeMode==="m");
+  $("szGridBox").hidden=s.sizeMode!=="grid";$("szMBox").hidden=s.sizeMode!=="m";
+  setVal($("nCols"),s.cols);setVal($("nRows"),s.rows);setVal($("nW"),s.wM);setVal($("nH"),s.hM);
+  const st=computeStats(s);
+  $("szReal").textContent=`${t("realSize")}: ${m(st.b.w)} × ${m(st.b.h)} (${s.cols} × ${s.rows})`;
+  const sug=[];for(let c=2;c<=40;c++){const r=Math.max(1,Math.round(c*p.w*9/16/p.h));const ratio=(c*p.pxW)/(r*p.pxH);const dev=(ratio/(16/9)-1)*100;sug.push({c,r,dev});}
+  sug.sort((a,b)=>Math.abs(a.dev)-Math.abs(b.dev)||a.c-b.c);
+  $("sugg").innerHTML=sug.slice(0,10).sort((a,b)=>a.c-b.c).map(o=>`<button class="btn sm" data-sc="${o.c}" data-sr="${o.r}">${o.c}×${o.r} · ${(o.c*p.w/1000).toFixed(1)}×${(o.r*p.h/1000).toFixed(1)} m · ${o.dev>=0?"+":""}${o.dev.toFixed(1)}%</button>`).join("");
+  // mix
+  const sOpts=panels.map(x=>[x.id,x.name]);opts($("mxS"),sOpts,state.mix.s);opts($("mxL"),sOpts,state.mix.l);
+  setVal($("mxW"),state.mix.W);setVal($("mxH"),state.mix.H);setVal($("mxSS"),state.mix.stockS);setVal($("mxSL"),state.mix.stockL);
+  opts($("mxGoal"),[["less","g_less"],["stock","g_stock"],["large","g_large"],["small","g_small"]].map(([v,k])=>[v,t(k)]),state.mix.goal);
+  opts($("mxStripe"),[["above","above"],["below","below"]].map(([v,k])=>[v,t(k)]),state.mix.stripe);
+  $("mxConf").checked=state.mix.conf;
+  const ps=getPanel(state.mix.s),pl=getPanel(state.mix.l);const sameP=Math.abs(pitchOf(ps)-pitchOf(pl))<0.01;
+  const box=$("mxStatus");box.className="alert"+(!sameP?" bad":state.mix.conf?" ok":"");
+  box.textContent=!sameP?t("diffPitch"):state.mix.conf?t("confirmed"):t("notConfirmed");
+  // results
+  $("resScreen").textContent=state.screens.length>1?s.name:"";
+  const sizes=Object.entries(st.bySize).map(([k,v])=>`${v}× ${k}`).join(" + ");
+  const tile=(k,v,sub)=>`<div class="stat"><div class="k">${esc(k)}</div><div class="v">${esc(v)}</div>${sub?`<div class="s">${esc(sub)}</div>`:""}</div>`;
+  $("stats").innerHTML=tile(t("r_w"),m(st.b.w))+tile(t("r_h"),m(st.b.h))+tile(t("r_c"),String(s.cabinets.length),sizes)+
+    tile(t("r_a"),st.area.toFixed(2)+" m²",st.gaps?t("gaps"):t("noGaps"))+tile(t("r_res"),`${st.resW} × ${st.resH}`,st.mixed?t("mixedPitch"):"")+tile(t("r_px"),nf(st.px))+
+    tile(t("r_ratio"),st.rs,`${st.dev>=0?"+":""}${st.dev.toFixed(2)}% vs 16:9`)+
+    tile(t("r_wp"),st.kg!=null?`${st.kg.toFixed(1)} kg`:t("noData"),st.watt!=null?`${t("power")}: ${nf(st.watt)} W`:t("powerNoData"));
+  // plan controls
+  $("vCabs").classList.toggle("on",state.plan.view==="cabs");$("vCable").classList.toggle("on",state.plan.view==="cable");
+  $("optDims").checked=state.plan.dims;$("optNums").checked=state.plan.nums;
+  opts($("optOrder"),[["rows","o_rows"],["cols","o_cols"],["snake","o_snake"]].map(([v,k])=>[v,t(k)]),state.plan.order);
+  opts($("optStart"),[["tl","↖"],["tr","↗"],["bl","↙"],["br","↘"]].map(([v,a])=>[v,`${t("start")} ${a}`]),state.plan.start);
+  document.querySelectorAll("[data-tool]").forEach(b=>b.classList.toggle("on",b.dataset.tool===ui.tool));
+  if(!ui.toolPanel||!allPanels().some(x=>x.id===ui.toolPanel))ui.toolPanel=s.panelId;
+  opts($("toolPanel"),panels.map(x=>[x.id,x.name]),ui.toolPanel);
+  $("toolHint").textContent=t(ui.tool?"hint_"+ui.tool:"hint_none");
+  renderPlan(st);
+  renderCustom();
+  build3D();
+  persist();
+}
+
+function typeColors(s){const ids=[...new Set(s.cabinets.map(c=>c.panelId))];const pal=["--cab","--cab2","--cab3","--cab4"].map(cssVar);const map={};ids.forEach((id,i)=>map[id]=pal[i%pal.length]);return map;}
+
+function renderPlan(st){
+  const s=scr();const svg=$("plan");svg.classList.toggle("tool",!!ui.tool);
+  const b=st.b;const cabs=s.cabinets;
+  const fg=cssVar("--fg"),muted=cssVar("--muted"),line=cssVar("--cabline"),ghostC=cssVar("--ghost"),card=cssVar("--card");
+  const ports=["--port1","--port2","--port3","--port4","--port5","--port6"].map(cssVar);
+  const colors=typeColors(s);
+  // ghosts for add tool
+  let ghosts=[];
+  if(ui.tool==="add"){const tp=getPanel(ui.toolPanel);const aw=tp.w,ah=tp.h;const rects=cabs.map(rectOf);const seen=new Set();
+    const cand=[];if(!cabs.length)cand.push({x:0,y:0});
+    cabs.forEach(c=>{const d=dimOf(c);cand.push({x:c.x+d.w,y:c.y},{x:c.x-aw,y:c.y},{x:c.x,y:c.y+d.h},{x:c.x,y:c.y-ah},{x:c.x+d.w,y:c.y+d.h-ah},{x:c.x-aw,y:c.y+d.h-ah},{x:c.x+d.w-aw,y:c.y+d.h},{x:c.x+d.w-aw,y:c.y-ah});});
+    cand.forEach(g=>{const r={x:g.x,y:g.y,w:aw,h:ah};const k=g.x+","+g.y;if(seen.has(k))return;seen.add(k);if(!rects.some(q=>overlap(q,r)))ghosts.push(r);});}
+  let gx0=b.x0,gy0=b.y0,gx1=b.x1,gy1=b.y1;ghosts.forEach(g=>{gx0=Math.min(gx0,g.x);gy0=Math.min(gy0,g.y);gx1=Math.max(gx1,g.x+g.w);gy1=Math.max(gy1,g.y+g.h);});
+  const span=Math.max(gx1-gx0,gy1-gy0,500);const pad=span*0.09+150;const fs=Math.max(40,Math.min(span*0.022,Math.min(...cabs.map(c=>Math.min(dimOf(c).w,dimOf(c).h)).concat([600]))*0.2));
+  const vx=gx0-pad,vy=-(gy1+pad),vw=gx1-gx0+2*pad,vh=gy1-gy0+2*pad;
+  svg.setAttribute("viewBox",`${vx} ${vy} ${vw} ${vh}`);
+  const Y=(y,h)=>-(y+h); // flip
+  let out=`<rect x="${vx}" y="${vy}" width="${vw}" height="${vh}" fill="${card}"/>`;
+  const cab=state.plan.view==="cable"?cabling(cabs):null;const portOf={};if(cab)cab.list.forEach(o=>portOf[o.c.id]=o);
+  const ord=ordered(cabs);const num={};ord.forEach((c,i)=>num[c.id]=i+1);
+  cabs.forEach(c=>{const d=dimOf(c);const fill=cab?ports[(portOf[c.id].port-1)%ports.length]:colors[c.panelId];
+    out+=`<g class="cab" data-id="${c.id}"><rect x="${c.x}" y="${Y(c.y,d.h)}" width="${d.w}" height="${d.h}" fill="${fill}" stroke="${line}" stroke-width="${Math.max(3,span/900)}"/>`;
+    if(state.plan.nums||cab){const lab=cab?`P${portOf[c.id].port}:${String(portOf[c.id].idx).padStart(2,"0")}${portOf[c.id].idx===1?" IN":""}`:num[c.id];
+      out+=`<text x="${c.x+d.w/2}" y="${Y(c.y,d.h)+d.h/2}" fill="#ffffff" font-size="${cab?fs*0.7:fs}" font-weight="700" font-family="Nunito Sans,Arial,sans-serif" text-anchor="middle" dominant-baseline="central">${lab}</text>`;}
+    out+=`</g>`;});
+  if(cab){const byPort={};cab.list.forEach(o=>{(byPort[o.port]=byPort[o.port]||[]).push(o.c);});
+    Object.values(byPort).forEach(list=>{const pts=list.map(c=>{const d=dimOf(c);return[c.x+d.w/2,Y(c.y,d.h)+d.h/2+fs*0.9];});
+      out+=`<polyline points="${pts.map(p=>p.join(",")).join(" ")}" fill="none" stroke="#ffffff" stroke-opacity=".85" stroke-width="${Math.max(4,span/600)}" marker-mid="url(#arr)" marker-end="url(#arr)"/>`;});
+    out=`<defs><marker id="arr" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#ffffff"/></marker></defs>`+out;}
+  ghosts.forEach((g,i)=>{out+=`<g class="ghost" data-g="${i}"><rect x="${g.x}" y="${Y(g.y,g.h)}" width="${g.w}" height="${g.h}" fill="${ghostC}" fill-opacity=".12" stroke="${ghostC}" stroke-dasharray="${fs/2} ${fs/3}" stroke-width="${Math.max(3,span/900)}"/><text x="${g.x+g.w/2}" y="${Y(g.y,g.h)+g.h/2}" fill="${ghostC}" font-size="${fs*1.3}" text-anchor="middle" dominant-baseline="central">+</text></g>`;});
+  svg._ghosts=ghosts;
+  if(state.plan.dims&&cabs.length){
+    const sw=Math.max(2,span/1200);const off=pad*0.45;const tf=`font-size="${fs*0.62}" fill="${muted}" font-family="Nunito Sans,Arial,sans-serif" text-anchor="middle"`;
+    // top overall width
+    const ty=Y(b.y1,0)-off;out+=`<line x1="${b.x0}" y1="${ty}" x2="${b.x1}" y2="${ty}" stroke="${muted}" stroke-width="${sw}"/><line x1="${b.x0}" y1="${ty-fs/3}" x2="${b.x0}" y2="${ty+fs/3}" stroke="${muted}" stroke-width="${sw}"/><line x1="${b.x1}" y1="${ty-fs/3}" x2="${b.x1}" y2="${ty+fs/3}" stroke="${muted}" stroke-width="${sw}"/>`;
+    out+=`<text x="${(b.x0+b.x1)/2}" y="${ty-fs*0.4}" ${tf}>${m(b.w)} · ${st.resW} px</text>`;
+    // left overall height
+    const lx=b.x0-off;out+=`<line x1="${lx}" y1="${Y(b.y0,0)}" x2="${lx}" y2="${Y(b.y1,0)}" stroke="${muted}" stroke-width="${sw}"/><line x1="${lx-fs/3}" y1="${Y(b.y0,0)}" x2="${lx+fs/3}" y2="${Y(b.y0,0)}" stroke="${muted}" stroke-width="${sw}"/><line x1="${lx-fs/3}" y1="${Y(b.y1,0)}" x2="${lx+fs/3}" y2="${Y(b.y1,0)}" stroke="${muted}" stroke-width="${sw}"/>`;
+    const my=(Y(b.y0,0)+Y(b.y1,0))/2;out+=`<text x="${lx-fs*0.4}" y="${my}" ${tf} transform="rotate(-90 ${lx-fs*0.4} ${my})">${m(b.h)} · ${st.resH} px</text>`;
+    // bottom per-column, right per-row
+    const bottomRow=cabs.filter(c=>c.y===b.y0).sort((a,c)=>a.x-c.x);const by=Y(b.y0,0)+fs*0.9;
+    bottomRow.forEach(c=>{const d=dimOf(c);out+=`<text x="${c.x+d.w/2}" y="${by}" ${tf} font-size="${fs*0.5}">${d.w}</text>`;});
+    const rightCol=cabs.filter(c=>c.x+dimOf(c).w===b.x1);const rx=b.x1+fs*0.9;
+    rightCol.forEach(c=>{const d=dimOf(c);const cy=Y(c.y,d.h)+d.h/2;out+=`<text x="${rx}" y="${cy}" ${tf} font-size="${fs*0.5}" transform="rotate(90 ${rx} ${cy})">${d.h}</text>`;});
+  }
+  svg.innerHTML=out;
+  // legend
+  const types={};cabs.forEach(c=>{types[c.panelId]=(types[c.panelId]||0)+1;});
+  let leg=Object.entries(types).map(([id,n])=>{const p=getPanel(id);return `<div><i style="background:${colors[id]}"></i>${n} × ${esc(p.name)} — ${p.w}×${p.h} mm — ${p.pxW}×${p.pxH} px — ${t("pitch")} ${pitchOf(p).toFixed(3)} mm</div>`;}).join("");
+  if(cab)leg+=`<div>${cab.ports} ${t("ports")} · ${cab.loads.map((l,i)=>`${t("port")} ${i+1}: ${Math.round(l/state.cabling.port*100)}%`).join(" · ")}</div>`;
+  leg+=`<div><b>${esc(s.name)}: ${cabs.length} ${t("cabinets")} · ${st.area.toFixed(2)} m² · ${st.resW}×${st.resH} px (${nf(st.px)} ${t("activePx")})</b></div>`;
+  $("legend").innerHTML=leg;
+}
+
+function renderCustom(){
+  const list=state.customPanels;
+  $("clist").innerHTML=list.length?list.map(p=>`<div class="citem"><div><b>${esc(p.name)}</b><div class="meta">${p.w}×${p.h} mm · ${p.pxW}×${p.pxH} px · P${pitchOf(p).toFixed(3)}${p.kg!=null?` · ${p.kg} kg`:""}${p.watt!=null?` · ${p.watt} W`:""}</div></div><div class="row"><button class="btn sm" data-ce="${p.id}">${t("edit")}</button><button class="btn sm danger" data-cd="${p.id}">${t("del")}</button></div></div>`).join("")
+    :`<p class="note" style="margin:0">${esc(t("noCustom"))}</p><div><button class="btn sm" id="dupPreset">${esc(t("dupPreset"))}: ${esc(getPanel(scr().panelId).name)}</button></div>`;
+}
+
+/* ---------------- 3D ---------------- */
+let T3=null;
+function init3D(){
+  const host=$("view3d");
+  if(!window.THREE||!THREE.OrbitControls){$("fb3d").textContent=t("no3d");return;}
+  try{
+    const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+    host.appendChild(renderer.domElement);$("fb3d").remove();
+    const scene=new THREE.Scene();const camera=new THREE.PerspectiveCamera(45,1,0.05,500);
+    const controls=new THREE.OrbitControls(camera,renderer.domElement);controls.enableDamping=true;
+    scene.add(new THREE.HemisphereLight(0xffffff,0x8899aa,0.9));const dl=new THREE.DirectionalLight(0xffffff,0.6);dl.position.set(5,10,8);scene.add(dl);
+    const grid=new THREE.GridHelper(60,60,0x9aa6b2,0xc3ccd6);scene.add(grid);
+    const group=new THREE.Group();scene.add(group);
+    T3={renderer,scene,camera,controls,group,grid,host,fitted:false};
+    const resize=()=>{const w=host.clientWidth,h=host.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();};
+    new ResizeObserver(resize).observe(host);resize();
+    (function loop(){requestAnimationFrame(loop);controls.update();renderer.render(scene,camera);})();
+  }catch(e){$("fb3d")&&($("fb3d").textContent=t("no3d"));T3=null;}
+}
+function labelSprite(text){const c=document.createElement("canvas");const ctx=c.getContext("2d");ctx.font="600 48px Nunito Sans, Arial";const w=Math.ceil(ctx.measureText(text).width)+24;c.width=w;c.height=72;
+  ctx.font="600 48px Nunito Sans, Arial";ctx.fillStyle=cssVar("--fg")||"#16202b";ctx.textBaseline="middle";ctx.fillText(text,12,36);
+  const tex=new THREE.CanvasTexture(c);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true}));sp.scale.set(w/72*0.35,0.35,1);return sp;}
+function build3D(){
+  if(!T3)return;const {group,scene,grid}=T3;
+  while(group.children.length){const o=group.children.pop();o.traverse(x=>{x.geometry&&x.geometry.dispose();if(x.material){x.material.map&&x.material.map.dispose();x.material.dispose();}});}
+  scene.background=new THREE.Color(cssVar("--scene")||"#e9edf2");
+  const dark=document.documentElement.dataset.theme==="dark"||(!document.documentElement.dataset.theme&&matchMedia("(prefers-color-scheme: dark)").matches);
+  grid.material.color&&grid.material.color.set(dark?0x3a4654:0xc3ccd6);
+  const edgeMat=new THREE.LineBasicMaterial({color:cssVar("--edge")||"#f5c542"});
+  state.screens.forEach((s,si)=>{
+    const g=new THREE.Group();const b=bbox(s.cabinets);const W=b.w/1000;const cr=curveRadius(s);const sign=s.geom.type==="convex"||s.geom.type==="cyl"?-1:1;
+    const colors=typeColors(s);
+    s.cabinets.forEach(c=>{const d=dimOf(c);const w=d.w/1000,h=d.h/1000,dep=0.08;
+      const mat=new THREE.MeshLambertMaterial({color:new THREE.Color(si===state.active?(colors[c.panelId]||"#1e96e0"):"#4a6a8a").multiplyScalar(0.75)});
+      const geo=new THREE.BoxGeometry(w,h,dep);const mesh=new THREE.Mesh(geo,mat);
+      const e=new THREE.LineSegments(new THREE.EdgesGeometry(geo),edgeMat);mesh.add(e);
+      const sx=(c.x-b.x0+d.w/2)/1000-W/2;const cy=(c.y-b.y0)/1000+h/2;
+      if(!cr){mesh.position.set(sx,cy,0);}
+      else{const R=cr.R/1000;const th=sx/R;mesh.position.set(R*Math.sin(th),cy,sign*R*(1-Math.cos(th)));mesh.rotation.y=-sign*th;}
+      g.add(mesh);});
+    const H=b.h/1000;const lab=labelSprite(s.name);lab.position.set(0,H+0.35,0);g.add(lab);
+    g.position.set(s.pos.x/1000,s.pos.y/1000,s.pos.z/1000);g.rotation.order="YXZ";g.rotation.y=-s.pos.rot*Math.PI/180;g.rotation.x=-s.pos.tilt*Math.PI/180;
+    group.add(g);});
+  if(!T3.fitted){fit3D();T3.fitted=true;}
+}
+function fit3D(){if(!T3)return;const box=new THREE.Box3().setFromObject(T3.group);if(box.isEmpty())return;const c=box.getCenter(new THREE.Vector3());const sz=box.getSize(new THREE.Vector3());
+  const r=Math.max(sz.x,sz.y,sz.z,1);T3.controls.target.copy(c);T3.camera.position.set(c.x+r*0.55,c.y+r*0.35,c.z+r*1.6);T3.camera.updateProjectionMatrix();T3.controls.update();}
+
+/* ---------------- actions ---------------- */
+function regen(s){s.cabinets=makeGrid(s.panelId,s.cols,s.rows);}
+function commit(){render();}
+function editCab(id){const s=scr();const i=s.cabinets.findIndex(c=>c.id===id);if(i<0)return;const c=s.cabinets[i];
+  if(ui.tool==="remove"){s.cabinets.splice(i,1);}
+  else if(ui.tool==="rotate"||ui.tool==="swap"){const nc=Object.assign({},c,ui.tool==="rotate"?{rot:c.rot?0:1}:{panelId:ui.toolPanel,rot:0});
+    const others=s.cabinets.filter(x=>x.id!==id).map(rectOf);if(others.some(q=>overlap(q,rectOf(nc)))){toast(t("noFit"));return;}s.cabinets[i]=nc;}
+  else return;
+  normalize(s);if(isUniformGrid(s))syncGridCounts(s);commit();}
+function addGhost(i){const s=scr();const g=$("plan")._ghosts[i];if(!g)return;s.cabinets.push({id:uid(),x:g.x,y:g.y,panelId:ui.toolPanel,rot:0});normalize(s);if(isUniformGrid(s))syncGridCounts(s);commit();}
+function growShrink(axis,dir){const s=scr();const b=bbox(s.cabinets);if(!s.cabinets.length){regen(s);return commit();}
+  if(axis==="col"){const edge=s.cabinets.filter(c=>Math.abs(c.x+dimOf(c).w-b.x1)<1);
+    if(dir>0)edge.forEach(c=>s.cabinets.push(Object.assign({},c,{id:uid(),x:c.x+dimOf(c).w})));
+    else if(b.w>Math.min(...edge.map(c=>dimOf(c).w))) s.cabinets=s.cabinets.filter(c=>!edge.includes(c));}
+  else{const edge=s.cabinets.filter(c=>Math.abs(c.y+dimOf(c).h-b.y1)<1);
+    if(dir>0)edge.forEach(c=>s.cabinets.push(Object.assign({},c,{id:uid(),y:c.y+dimOf(c).h})));
+    else if(b.h>Math.min(...edge.map(c=>dimOf(c).h))) s.cabinets=s.cabinets.filter(c=>!edge.includes(c));}
+  normalize(s);syncGridCounts(s);const nb=bbox(s.cabinets);s.wM=+(nb.w/1000).toFixed(3);s.hM=+(nb.h/1000).toFixed(3);commit();}
+function buildMix(){const mx=state.mix;const ps=getPanel(mx.s),pl=getPanel(mx.l);
+  if(!(ps.w===pl.w&&pl.h===2*ps.h)){$("mxOut").textContent=t("incompat");return;}
+  const cols=Math.max(1,Math.round(mx.W*1000/ps.w));const cells=Math.max(1,Math.round(mx.H*1000/ps.h));let L=Math.floor(cells/2);
+  if(mx.goal==="small")L=0;
+  if(mx.goal==="stock"&&mx.stockL!=="")L=Math.min(L,Math.floor((+mx.stockL)/cols));
+  const smallRows=cells-2*L;const s=scr();const cabs=[];
+  const baseY=mx.stripe==="below"?smallRows*ps.h:0;
+  for(let r=0;r<L;r++)for(let c=0;c<cols;c++)cabs.push({id:uid(),x:c*ps.w,y:baseY+r*pl.h,panelId:pl.id,rot:0});
+  const sy=mx.stripe==="below"?0:L*pl.h;
+  for(let r=0;r<smallRows;r++)for(let c=0;c<cols;c++)cabs.push({id:uid(),x:c*ps.w,y:sy+r*ps.h,panelId:ps.id,rot:0});
+  s.cabinets=cabs;s.panelId=L?pl.id:ps.id;syncGridCounts(s);
+  const nL=L*cols,nS=smallRows*cols;let msg=t("mixOut",{l:nL,s:nS,w:(cols*ps.w/1000).toFixed(2),h:(cells*ps.h/1000).toFixed(2)});
+  const shortS=mx.stockS!==""?Math.max(0,nS-(+mx.stockS)):0,shortL=mx.stockL!==""?Math.max(0,nL-(+mx.stockL)):0;
+  if(shortS||shortL)msg+=" · "+t("short",{s:shortS,l:shortL});
+  commit();$("mxOut").textContent=msg;}
+
+function openPanelModal(p,editing){
+  $("pmTitle").textContent=t(editing?"editPanelTitle":"newPanelTitle");
+  $("pmName").value=p.name;$("pmW").value=p.w;$("pmH").value=p.h;$("pmPW").value=p.pxW;$("pmPH").value=p.pxH;$("pmKg").value=p.kg??"";$("pmWatt").value=p.watt??"";
+  $("panelForm").dataset.edit=editing?p.id:"";updPitch();$("panelModal").hidden=false;$("pmName").focus();}
+function updPitch(){const w=+$("pmW").value,px=+$("pmPW").value;$("pmPitch").textContent=w&&px?`${t("realPitch")}: ${(w/px).toFixed(3)} mm`:"";}
+
+function exportPNG(){
+  const svg=$("plan");const vb=svg.viewBox.baseVal;const scale=Math.min(4,2400/vb.width);
+  const W=Math.round(vb.width*scale),H=Math.round(vb.height*scale);const head=110,foot=40+$("legend").children.length*26;
+  const xml=new XMLSerializer().serializeToString(svg).replace("<svg",`<svg width="${W}" height="${H}"`);
+  const img=new Image();img.onload=()=>{const c=document.createElement("canvas");c.width=W;c.height=H+head+foot;const x=c.getContext("2d");
+    x.fillStyle=cssVar("--card");x.fillRect(0,0,c.width,c.height);x.fillStyle=cssVar("--fg");x.font="800 34px Nunito Sans, Arial";x.fillText(state.project.name,30,50);
+    x.font="400 20px Nunito Sans, Arial";x.fillStyle=cssVar("--muted");x.fillText(`${t("client")}: ${state.project.client||"—"} · ${t("revision")}: ${state.project.rev||"—"} · ${new Date().toLocaleDateString()}`,30,84);
+    x.drawImage(img,0,head);x.font="400 18px JetBrains Mono, monospace";[...$("legend").children].forEach((d,i)=>x.fillText(d.textContent,30,head+H+32+i*26));
+    c.toBlob(bl=>download(`${(state.project.name||"plan").replace(/[^\w\-]+/g,"_")}.png`,bl));};
+  img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(xml);}
+
+function loadProject(data){state=data;if(!state.cabling)state.cabling={port:655360,proc:4};state.active=Math.min(state.active||0,state.screens.length-1);if(T3)T3.fitted=false;render();}
+
+/* ---------------- events ---------------- */
+function bind(){
+  $("mSimple").onclick=()=>{ui.mode="simple";render();};$("mPro").onclick=()=>{ui.mode="pro";render();};
+  $("themeBtn").onclick=()=>{const r=document.documentElement;const cur=r.dataset.theme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");r.dataset.theme=cur==="dark"?"light":"dark";LS.set("gw.theme",r.dataset.theme);render();};
+  document.querySelectorAll("#langSeg button").forEach(b=>b.onclick=()=>{lang=b.dataset.l;applyI18n();render();});
+  $("pName").oninput=e=>{state.project.name=e.target.value;persist();};$("pClient").oninput=e=>{state.project.client=e.target.value;persist();};$("pRev").oninput=e=>{state.project.rev=e.target.value;persist();};
+  $("bNew").onclick=()=>{state=newState();if(T3)T3.fitted=false;render();toast(t("created"));};
+  $("bDup").onclick=()=>{const c=JSON.parse(JSON.stringify(state));c.id=uid();c.project.name+=" "+t("copy");loadProject(c);toast(t("duplicated"));};
+  $("bOpen").onclick=()=>{const all=LS.get("gw.projects")||{};const ent=Object.entries(all).sort((a,b)=>b[1].saved-a[1].saved);
+    $("openList").innerHTML=ent.length?ent.map(([id,v])=>`<div class="citem"><div><b>${esc(v.data.project.name)}</b><div class="meta">${esc(v.data.project.client||"")} · ${new Date(v.saved).toLocaleString()}</div></div><div class="row"><button class="btn sm primary" data-op="${id}">${t("open")}</button><button class="btn sm danger" data-od="${id}">${t("del")}</button></div></div>`).join(""):`<p class="note">${t("noSaved")}</p>`;
+    $("openModal").hidden=false;};
+  $("openList").onclick=e=>{const all=LS.get("gw.projects")||{};const o=e.target.dataset.op,d=e.target.dataset.od;
+    if(o&&all[o]){loadProject(all[o].data);$("openModal").hidden=true;}if(d){delete all[d];LS.set("gw.projects",all);e.target.closest(".citem").remove();}};
+  $("openClose").onclick=()=>$("openModal").hidden=true;
+  $("bImport").onclick=()=>$("fileImport").click();
+  $("fileImport").onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(txt=>{try{const d=JSON.parse(txt);if(!d.screens||!d.project)throw 0;d.id=d.id||uid();(d.customPanels||[]).forEach(p=>{});loadProject(d);toast(t("imported"));}catch(err){toast(t("importErr"));}});e.target.value="";};
+  $("bJson").onclick=()=>download(`${(state.project.name||"project").replace(/[^\w\-]+/g,"_")}.json`,new Blob([JSON.stringify(state,null,2)],{type:"application/json"}));
+  $("bExport").onclick=e=>{e.stopPropagation();$("exportPop").hidden=!$("exportPop").hidden;};
+  document.addEventListener("click",()=>$("exportPop").hidden=true);
+  $("bPng").onclick=exportPNG;$("bPdf").onclick=()=>window.print();
+  // pro
+  document.querySelectorAll("[data-pt]").forEach(b=>b.onclick=()=>{ui.proTab=b.dataset.pt;render();if(ui.proTab==="catalog")$("cardCustom").scrollIntoView({behavior:"smooth"});});
+  $("scrTabs").addEventListener("click",e=>{const i=e.target.dataset.si;if(i!=null){state.active=+i;render();}});
+  $("scrTabs").addEventListener("change",e=>{if(e.target.id!=="addScrType"||!e.target.value)return;const type=e.target.value;const presets={main:["g500x1000p3.9",8,4],side:["g500x1000p3.9",4,4],totem:["g500x1000p2.9",2,4],banner:["g500x500p3.9",16,1],dj:["g500x500p3.9",6,2],arc:["g500x1000p3.9",12,3],free:["g500x500p3.9",4,4]}[type];
+    const s=newScreen(`${t("t_"+type)} ${state.screens.length+1}`,type,...presets);if(type==="arc")s.geom.type="concave";const last=scr();s.pos.x=last.pos.x+bbox(last.cabinets).w+1000;state.screens.push(s);state.active=state.screens.length-1;if(T3)T3.fitted=false;render();});
+  const sp=(id,k)=>$(id).oninput=e=>{const v=parseFloat(e.target.value);if(!isNaN(v)){scr().pos[k]=v;render();}};sp("sX","x");sp("sY","y");sp("sZ","z");sp("sRot","rot");sp("sTilt","tilt");
+  $("sName").oninput=e=>{scr().name=e.target.value;render();};$("sType").onchange=e=>{scr().type=e.target.value;render();};
+  $("sDup").onclick=()=>{const c=JSON.parse(JSON.stringify(scr()));c.id=uid();c.name+=" "+t("copy");c.pos.x+=bbox(c.cabinets).w+1000;c.cabinets.forEach(x=>x.id=uid());state.screens.push(c);state.active=state.screens.length-1;render();};
+  $("sDel").onclick=()=>{if(state.screens.length<2){toast(t("lastScreen"));return;}state.screens.splice(state.active,1);state.active=0;render();};
+  $("sWall").onclick=()=>{scr().pos.tilt=0;render();};$("sCeil").onclick=()=>{scr().pos.tilt=90;render();};
+  $("cPort").oninput=e=>{const v=+e.target.value;if(v>0){state.cabling.port=v;render();}};$("cProc").oninput=e=>{const v=+e.target.value;if(v>0){state.cabling.proc=v;render();}};
+  // panel
+  $("panelSel").onchange=e=>{const s=scr();s.panelId=e.target.value;const p=getPanel(s.panelId);if(s.sizeMode==="m"){s.cols=Math.max(1,Math.round(s.wM*1000/p.w));s.rows=Math.max(1,Math.round(s.hM*1000/p.h));}regen(s);ui.toolPanel=s.panelId;commit();};
+  const np=()=>{const p=getPanel(scr().panelId);openPanelModal({name:"",w:p.w,h:p.h,pxW:p.pxW,pxH:p.pxH,kg:null,watt:null},false);};
+  $("bNewPanel").onclick=np;$("bNewPanel2").onclick=np;
+  $("geomSel").onchange=e=>{scr().geom.type=e.target.value;commit();};
+  $("geomAng").oninput=e=>{const v=parseFloat(e.target.value);if(isNaN(v))return;const g=scr().geom;if(g.type==="arc")g.arc=v;else g.angle=v;commit();};
+  // size
+  $("szGrid").onclick=()=>{scr().sizeMode="grid";commit();};$("szM").onclick=()=>{const s=scr();const b=bbox(s.cabinets);s.wM=+(b.w/1000).toFixed(3);s.hM=+(b.h/1000).toFixed(3);s.sizeMode="m";commit();};
+  $("nCols").oninput=e=>{const v=parseInt(e.target.value);if(v>0&&v<=200){scr().cols=v;regen(scr());commit();}};
+  $("nRows").oninput=e=>{const v=parseInt(e.target.value);if(v>0&&v<=200){scr().rows=v;regen(scr());commit();}};
+  const mIn=k=>e=>{const v=parseFloat(e.target.value);if(!(v>0))return;const s=scr();s[k]=v;const p=getPanel(s.panelId);s.cols=Math.min(200,Math.max(1,Math.round(s.wM*1000/p.w)));s.rows=Math.min(200,Math.max(1,Math.round(s.hM*1000/p.h)));regen(s);commit();};
+  $("nW").oninput=mIn("wM");$("nH").oninput=mIn("hM");
+  $("sugg").onclick=e=>{const b=e.target.closest("button");if(!b)return;const s=scr();s.cols=+b.dataset.sc;s.rows=+b.dataset.sr;regen(s);commit();};
+  // mix
+  const mx=(id,k,num)=>$(id).onchange=$(id).oninput=e=>{state.mix[k]=num?(e.target.value===""?"":+e.target.value):e.target.value;render();};
+  mx("mxS","s");mx("mxL","l");mx("mxW","W",1);mx("mxH","H",1);mx("mxSS","stockS",1);mx("mxSL","stockL",1);mx("mxGoal","goal");mx("mxStripe","stripe");
+  $("mxConf").onchange=e=>{state.mix.conf=e.target.checked;render();};$("mxGo").onclick=buildMix;
+  // plan
+  $("vCabs").onclick=()=>{state.plan.view="cabs";commit();};$("vCable").onclick=()=>{state.plan.view="cable";commit();};
+  $("optDims").onchange=e=>{state.plan.dims=e.target.checked;commit();};$("optNums").onchange=e=>{state.plan.nums=e.target.checked;commit();};
+  $("optOrder").onchange=e=>{state.plan.order=e.target.value;commit();};$("optStart").onchange=e=>{state.plan.start=e.target.value;commit();};
+  document.querySelectorAll("[data-tool]").forEach(b=>b.onclick=()=>{ui.tool=ui.tool===b.dataset.tool?null:b.dataset.tool;commit();});
+  $("toolPanel").onchange=e=>{ui.toolPanel=e.target.value;commit();};
+  $("addCol").onclick=()=>growShrink("col",1);$("remCol").onclick=()=>growShrink("col",-1);$("addRow").onclick=()=>growShrink("row",1);$("remRow").onclick=()=>growShrink("row",-1);
+  $("plan").addEventListener("click",e=>{const g=e.target.closest(".ghost");if(g)return addGhost(+g.dataset.g);const c=e.target.closest(".cab");if(c&&ui.tool)editCab(c.dataset.id);});
+  $("fit3d").onclick=fit3D;
+  // custom panels
+  $("clist").onclick=e=>{const ed=e.target.dataset.ce,de=e.target.dataset.cd;
+    if(e.target.id==="dupPreset"){const p=getPanel(scr().panelId);openPanelModal(Object.assign({},p,{name:p.name+" "+t("copy")}),false);}
+    if(ed)openPanelModal(state.customPanels.find(p=>p.id===ed),true);
+    if(de){state.customPanels=state.customPanels.filter(p=>p.id!==de);state.screens.forEach(s=>{if(s.panelId===de){s.panelId=PRESETS[6].id;}s.cabinets.forEach(c=>{if(c.panelId===de)c.panelId=s.panelId;});});render();}};
+  ["pmW","pmPW"].forEach(id=>$(id).oninput=updPitch);
+  $("pmCancel").onclick=()=>$("panelModal").hidden=true;
+  $("panelForm").onsubmit=e=>{e.preventDefault();const num=id=>$(id).value===""?null:+$(id).value;
+    const p={id:$("panelForm").dataset.edit||"c"+uid(),name:$("pmName").value.trim(),w:+$("pmW").value,h:+$("pmH").value,pxW:+$("pmPW").value,pxH:+$("pmPH").value,kg:num("pmKg"),watt:num("pmWatt"),preset:false};
+    const i=state.customPanels.findIndex(x=>x.id===p.id);if(i>=0)state.customPanels[i]=p;else{state.customPanels.push(p);const s=scr();s.panelId=p.id;regen(s);}
+    $("panelModal").hidden=true;render();};
+  $("bExpCat").onclick=()=>download("catalogo-paineis.json",new Blob([JSON.stringify(state.customPanels,null,2)],{type:"application/json"}));
+  $("bImpCat").onclick=()=>$("fileCat").click();
+  $("fileCat").onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(txt=>{try{const arr=JSON.parse(txt);if(!Array.isArray(arr))throw 0;let n=0;arr.forEach(p=>{if(p&&p.id&&p.w&&p.h&&p.pxW&&p.pxH){p.preset=false;const i=state.customPanels.findIndex(x=>x.id===p.id);if(i>=0)state.customPanels[i]=p;else state.customPanels.push(p);n++;}});render();toast(t("catImported",{n}));}catch(err){toast(t("importErr"));}});e.target.value="";};
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"){$("panelModal").hidden=true;$("openModal").hidden=true;ui.tool=null;render();}});
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>render());
+}
+
+/* ---------------- boot ---------------- */
+(function boot(){
+  const prefs=LS.get("gw.prefs")||{};if(prefs.lang)lang=prefs.lang;if(prefs.mode)ui.mode=prefs.mode;
+  const th=LS.get("gw.theme");if(th)document.documentElement.dataset.theme=th;
+  window.state=null;
+  const all=LS.get("gw.projects")||{};const last=LS.get("gw.last");
+  state=(last&&all[last]&&all[last].data)||newState();
+  const cat=LS.get("gw.catalog");if(cat&&!state.customPanels.length)state.customPanels=cat;
+  if(!state.cabling)state.cabling={port:655360,proc:4};
+  if(window.claude&&window.claude.use)$("bPdf").hidden=true; // print dialog is unavailable inside the Claude viewer
+  applyI18n();bind();init3D();render();
+})();
+</script>
