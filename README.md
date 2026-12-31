@@ -1,4 +1,4 @@
-# Gridwall Pixel — LED Planner
+# SYNC LED PIXEL — LED Planner
 
 Planejador de telas de LED que roda no navegador: escolha de gabinetes, geometria (plana, côncava, convexa, arco, cilindro), mistura 500×500 + 500×1000, resultados (resolução, área, proporção), planta com numeração e cabeamento por porta, vista 3D e modo Pro com várias telas.
 
