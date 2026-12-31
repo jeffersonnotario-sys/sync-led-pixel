@@ -394,7 +394,7 @@ function t(k,vars){let s=(L[k]||[k])[LI[lang]]||L[k][0]; if(vars) for(const v in
 /* ---------------- catalog ---------------- */
 const PRESETS=[];
 [[500,500,[[2.6,192],[2.9,168],[3.9,128],[4.8,104]]],[500,1000,[[2.6,192],[2.9,168],[3.9,128],[4.8,104]]],[640,480,[[2.5,256],[4,160]]],[960,960,[[4,240],[5,192],[6.67,144],[8,120],[10,96]]]]
- .forEach(([w,h,list])=>list.forEach(([p,px])=>{const pxh=Math.round(px*h/w);PRESETS.push({id:`g${w}x${h}p${p}`,name:`Genérico ${w}×${h} P${p}`,w,h,pxW:px,pxH:pxh,kg:null,watt:null,preset:true});}));
+ .forEach(([w,h,list])=>list.forEach(([p,px])=>{const pxh=Math.round(px*h/w);PRESETS.push({id:`g${w}x${h}p${p}`,name:`Genérico ${w}×${h} P${p}`,w,h,pxW:px,pxH:pxh,kg:9,watt:125,preset:true});}));
 const allPanels=()=>PRESETS.concat((state&&state.customPanels)||[]);
 const getPanel=id=>allPanels().find(p=>p.id===id)||PRESETS[6];
 const pitchOf=p=>p.w/p.pxW;
@@ -748,7 +748,7 @@ function bind(){
   $("cPort").oninput=e=>{const v=+e.target.value;if(v>0){state.cabling.port=v;render();}};$("cProc").oninput=e=>{const v=+e.target.value;if(v>0){state.cabling.proc=v;render();}};
   // panel
   $("panelSel").onchange=e=>{const s=scr();s.panelId=e.target.value;const p=getPanel(s.panelId);if(s.sizeMode==="m"){s.cols=Math.max(1,Math.round(s.wM*1000/p.w));s.rows=Math.max(1,Math.round(s.hM*1000/p.h));}regen(s);ui.toolPanel=s.panelId;commit();};
-  const np=()=>{const p=getPanel(scr().panelId);openPanelModal({name:"",w:p.w,h:p.h,pxW:p.pxW,pxH:p.pxH,kg:null,watt:null},false);};
+  const np=()=>{const p=getPanel(scr().panelId);openPanelModal({name:"",w:p.w,h:p.h,pxW:p.pxW,pxH:p.pxH,kg:p.kg,watt:p.watt},false);};
   $("bNewPanel").onclick=np;$("bNewPanel2").onclick=np;
   $("geomSel").onchange=e=>{scr().geom.type=e.target.value;commit();};
   $("geomAng").oninput=e=>{const v=parseFloat(e.target.value);if(isNaN(v))return;const g=scr().geom;if(g.type==="arc")g.arc=v;else g.angle=v;commit();};
