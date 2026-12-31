@@ -1,1 +1,5 @@
 .claude/
+android/
+*.keystore
+*.jks
+signing-key-info.txt
